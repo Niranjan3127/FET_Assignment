@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PLANIFY – Smart Planner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+/* ========== ROOT THEME ========== */
+:root {
+  --bg: #f4f6fb;
+  --sidebar: #ffffff;
+  --card: #ffffff;
+  --primary: #6366f1;
+  --accent: #22c55e;
+  --text: #1f2937;
+  --muted: #6b7280;
+}
+
+body.dark {
+  --bg: #0f172a;
+  --sidebar: #020617;
+  --card: #1e293b;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+}
+
+/* ========== GLOBAL ========== */
+* {
+  box-sizing: border-box;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* ========== LAYOUT ========== */
+.app {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  height: 100vh;
+}
+
+/* ========== SIDEBAR ========== */
+.sidebar {
+  background: var(--sidebar);
+  padding: 25px;
+  border-right: 1px solid #e5e7eb;
+}
+
+.logo {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 30px;
+}
+
+.menu button {
+  width: 100%;
+  text-align: left;
+  padding: 12px 15px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+}
+
+.menu button.active {
+  background: var(--primary);
+  color: white;
+}
+
+/* ========== MAIN ========== */
+.main {
+  padding: 30px;
+  overflow-y: auto;
+}
+
+/* ========== HEADER ========== */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.topbar h2 span {
+  color: var(--primary);
+}
+
+.topbar button {
+  border: none;
+  background: var(--card);
+  padding: 10px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+/* ========== HERO ========== */
+.hero {
+  margin: 25px 0;
+  padding: 30px;
+  background: linear-gradient(135deg, #6366f1, #22c55e);
+  color: white;
+  border-radius: 20px;
+}
+
+/* ========== STATS ========== */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+.stat {
+  background: var(--card);
+  padding: 20px;
+  border-radius: 15px;
+}
+
+/* ========== ADD TASK ========== */
+.add-task {
+  background: var(--card);
+  padding: 20px;
+  border-radius: 20px;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr auto;
+  gap: 10px;
+}
+
+.add-task input,
+.add-task select {
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #d1d5db;
+}
+
+.add-task button {
+  background: var(--primary);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+/* ========== TASK LIST ========== */
+.tasks {
+  margin-top: 25px;
+}
+
+.task {
+  background: var(--card);
+  padding: 16px;
+  border-radius: 14px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.task.done {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.task button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">PLANIFY</div>
+
+    <div class="menu">
+      <button class="active" onclick="setView('all', this)">📊 Dashboard</button>
+      <button onclick="setView('today', this)">📅 Today</button>
+      <button onclick="setView('upcoming', this)">⏳ Upcoming</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <div class="topbar">
+      <h2>Welcome to <span>Planify</span></h2>
+      <button onclick="toggleTheme()">🌙</button>
+    </div>
+
+    <div class="hero">
+      <h3>Plan smarter. Work better.</h3>
+      <p>Organize your tasks by priority and date.</p>
+    </div>
+
+    <div class="stats">
+      <div class="stat">Total Tasks<br><strong id="total">0</strong></div>
+      <div class="stat">Completed<br><strong id="done">0</strong></div>
+      <div class="stat">Progress<br><strong id="progress">0%</strong></div>
+    </div>
+
+    <div class="add-task">
+      <input id="taskName" placeholder="What’s your plan?">
+      <input type="date" id="dueDate">
+      <select id="category">
+        <option>Work</option>
+        <option>Study</option>
+        <option>Personal</option>
+      </select>
+      <select id="priority">
+        <option>Low</option>
+        <option>Medium</option>
+        <option>High</option>
+      </select>
+      <button onclick="addTask()">+</button>
+    </div>
+
+    <div class="tasks" id="taskList"></div>
+
+  </main>
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem("planifyTasks")) || [];
+let view = "all";
+
+function save() {
+  localStorage.setItem("planifyTasks", JSON.stringify(tasks));
+}
+
+function setView(v, btn) {
+  view = v;
+  document.querySelectorAll(".menu button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  render();
+}
+
+function addTask() {
+  if (!taskName.value || !dueDate.value) return;
+
+  tasks.push({
+    id: Date.now(),
+    name: taskName.value,
+    due: dueDate.value,
+    cat: category.value,
+    pri: priority.value,
+    done: false
+  });
+
+  taskName.value = "";
+  dueDate.value = "";
+  render();
+}
+
+function toggleTask(id) {
+  tasks = tasks.map(t => t.id === id ? {...t, done: !t.done} : t);
+  render();
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  render();
+}
+
+function render() {
+  save();
+  const list = document.getElementById("taskList");
+  list.innerHTML = "";
+
+  const today = new Date().toISOString().split("T")[0];
+
+  const filtered = tasks.filter(t => {
+    if (view === "today") return t.due === today;
+    if (view === "upcoming") return t.due > today;
+    return true;
+  });
+
+  filtered.forEach(t => {
+    list.innerHTML += `
+      <div class="task ${t.done ? "done" : ""}">
+        <div onclick="toggleTask(${t.id})">
+          <strong>${t.name}</strong>
+          <div class="meta">${t.cat} • ${t.pri} • 📅 ${t.due}</div>
+        </div>
+        <button onclick="deleteTask(${t.id})">🗑</button>
+      </div>
+    `;
+  });
+
+  const completed = tasks.filter(t => t.done).length;
+  total.textContent = tasks.length;
+  done.textContent = completed;
+  progress.textContent = tasks.length ? Math.round((completed / tasks.length) * 100) + "%" : "0%";
+}
+
+function toggleTheme() {
+  document.body.classList.toggle("dark");
+}
+
+render();
+</script>
+</body>
+</html>
